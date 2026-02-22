@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { Search, UserPlus, Edit, Trash2, Mail, Shield, User, Calendar, MoreVertical, Coins, History } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { toast } from 'react-hot-toast';
@@ -23,6 +25,7 @@ export default function UsersManagement() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('user');
   const [editedRole, setEditedRole] = useState('');
+  const [editedIsCast, setEditedIsCast] = useState(false);
   const [pointsDialogOpen, setPointsDialogOpen] = useState(false);
   const [pointsAmount, setPointsAmount] = useState('');
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
@@ -143,6 +146,7 @@ export default function UsersManagement() {
   const handleEditUser = (user) => {
     setSelectedUser(user);
     setEditedRole(user.role);
+    setEditedIsCast(user.is_cast || false);
     setEditDialogOpen(true);
   };
 
@@ -163,7 +167,10 @@ export default function UsersManagement() {
     if (!selectedUser) return;
     updateUserMutation.mutate({
       userId: selectedUser.id,
-      data: { role: editedRole },
+      data: { 
+        role: editedRole,
+        is_cast: editedIsCast 
+      },
     });
   };
 
@@ -303,6 +310,11 @@ export default function UsersManagement() {
                               {user.full_name || 'ユーザー名なし'}
                             </h3>
                             {getRoleBadge(user.role)}
+                            {user.is_cast && (
+                              <Badge className="bg-purple-100 text-purple-800 border-purple-200">
+                                🐼 キャスト
+                              </Badge>
+                            )}
                           </div>
                           <div className="flex items-center gap-4 text-sm text-gray-600">
                             <span className="flex items-center gap-1">
@@ -440,10 +452,24 @@ export default function UsersManagement() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="user">一般ユーザー</SelectItem>
-                    <SelectItem value="cast">キャスト</SelectItem>
                     <SelectItem value="admin">管理者</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="flex items-center justify-between p-4 border rounded-lg bg-purple-50 border-purple-200">
+                <div className="space-y-0.5">
+                  <Label htmlFor="is-cast-toggle" className="text-sm font-medium">
+                    キャストフラグ
+                  </Label>
+                  <p className="text-xs text-gray-600">
+                    ONにするとキャストダッシュボードにアクセス可能になります
+                  </p>
+                </div>
+                <Switch
+                  id="is-cast-toggle"
+                  checked={editedIsCast}
+                  onCheckedChange={setEditedIsCast}
+                />
               </div>
             </div>
           )}

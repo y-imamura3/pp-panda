@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Plus, Edit2, Trash2, Search, Calendar } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import CastFormEnhanced from './CastFormEnhanced';
 import CastScheduleEditor from './CastScheduleEditor';
 
@@ -21,8 +22,20 @@ export default function CastsManagement() {
     queryFn: () => base44.entities.Cast.list(),
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: () => base44.entities.User.list(),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (castId) => base44.entities.Cast.delete(castId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-casts'] });
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ castId, status }) => base44.entities.Cast.update(castId, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-casts'] });
     },
@@ -32,6 +45,10 @@ export default function CastsManagement() {
     cast.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     cast.nickname?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const getCastUser = (cast) => {
+    return users.find(u => u.email === cast.created_by);
+  };
 
   const handleDelete = (castId) => {
     if (confirm('このキャストを削除してもよろしいですか？')) {
@@ -102,10 +119,12 @@ export default function CastsManagement() {
             <thead className="bg-gradient-to-r from-gray-50 to-pink-50 border-b border-gray-200">
               <tr>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">名前</th>
+                <th className="px-6 py-3 text-left text-gray-700 font-semibold">紐付きユーザー</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">年齢</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">身長</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">性格</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">入店日</th>
+                <th className="px-6 py-3 text-left text-gray-700 font-semibold">ステータス</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">公開状態</th>
                 <th className="px-6 py-3 text-right text-gray-700 font-semibold">アクション</th>
               </tr>
@@ -129,11 +148,43 @@ export default function CastsManagement() {
                       </div>
                     </div>
                   </td>
+                  <td className="px-6 py-4">
+                    {(() => {
+                      const user = getCastUser(cast);
+                      return user ? (
+                        <div className="space-y-1">
+                          <p className="text-gray-900 text-sm font-medium">{user.email}</p>
+                          {user.is_cast && (
+                            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                              キャストフラグON
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-gray-400 text-sm">未紐付け</span>
+                      );
+                    })()}
+                  </td>
                   <td className="px-6 py-4 text-gray-700">{cast.age}歳</td>
                   <td className="px-6 py-4 text-gray-700">{cast.height}cm</td>
                   <td className="px-6 py-4 text-gray-700 text-sm">{cast.personality}</td>
                   <td className="px-6 py-4 text-gray-700 text-sm">
                     {cast.join_date || '未設定'}
+                  </td>
+                  <td className="px-6 py-4">
+                    <Select
+                      value={cast.status || 'Available'}
+                      onValueChange={(value) => updateStatusMutation.mutate({ castId: cast.id, status: value })}
+                    >
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Available">利用可能</SelectItem>
+                        <SelectItem value="Busy">忙しい</SelectItem>
+                        <SelectItem value="On Break">休憩中</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </td>
                   <td className="px-6 py-4">
                     <span className={`px-3 py-1 rounded-full text-xs font-medium ${

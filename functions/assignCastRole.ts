@@ -30,18 +30,22 @@ Deno.serve(async (req) => {
 
     const user = users[0];
 
-    // ユーザーの役割を更新（既存の役割に "cast" を追加）
-    let roles = user.role ? (Array.isArray(user.role) ? user.role : [user.role]) : [];
-    if (!roles.includes('cast')) {
-      roles.push('cast');
-    }
-
+    // キャストフラグをONに設定
     await base44.asServiceRole.entities.User.update(user.id, {
-      role: roles.length === 1 ? roles[0] : roles
+      is_cast: true
     });
 
+    const approvedEmail = approvedEmails[0];
+    
+    // 承認済みメールに紐づいているキャストがあれば、user_idを更新
+    if (approvedEmail.cast_id) {
+      await base44.asServiceRole.entities.Cast.update(approvedEmail.cast_id, {
+        user_id: user.id
+      });
+    }
+
     // 承認済みメールアドレスのステータスを更新
-    await base44.asServiceRole.entities.ApprovedCastEmail.update(approvedEmails[0].id, {
+    await base44.asServiceRole.entities.ApprovedCastEmail.update(approvedEmail.id, {
       status: 'registered',
       registered_at: new Date().toISOString()
     });
@@ -49,7 +53,8 @@ Deno.serve(async (req) => {
     return Response.json({ 
       success: true, 
       message: 'キャスト役割を付与しました',
-      user_id: user.id 
+      user_id: user.id,
+      cast_id: approvedEmail.cast_id || null
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

@@ -36,6 +36,11 @@ export default function PandaGacha() {
     queryFn: () => base44.entities.PricePlan.list(),
   });
 
+  const { data: castSchedules = [] } = useQuery({
+    queryKey: ['castSchedules'],
+    queryFn: () => base44.entities.CastSchedule.list(),
+  });
+
   // Check if user already drew today
   const hasDrawnToday = useMemo(() => {
     if (!currentUser) return false;
@@ -55,15 +60,31 @@ export default function PandaGacha() {
   const getEligibleCasts = (area) => {
     const now = new Date();
     const threeHoursLater = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+    const today = now.toISOString().split('T')[0];
 
     return casts.filter(cast => {
       // Check if Available
       if (cast.status !== 'Available') return false;
 
       // Check area match if selected
-      if (area && cast.area !== area) return false;
+      //if (area && cast.area !== area) return false;
 
-      // Check if within 3 hours
+      // First, check CastSchedule for today's specific schedule
+      const todaySchedule = castSchedules.find(
+        s => s.cast_id === cast.id && s.schedule_date === today
+      );
+
+      if (todaySchedule) {
+        // If today's schedule exists, use it
+        if (todaySchedule.status !== 'scheduled') return false;
+        
+        const [startHour, startMin] = todaySchedule.start_time.split(':').map(Number);
+        const startTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startHour, startMin);
+        
+        return startTime <= threeHoursLater;
+      }
+
+      // If no CastSchedule for today, fall back to weekly schedule_entries
       if (!cast.schedule_entries || cast.schedule_entries.length === 0) return false;
 
       const dayName = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][now.getDay()];
@@ -101,22 +122,32 @@ export default function PandaGacha() {
       return;
     }
 
-    // Weighted random selection (new casts have slightly higher chance)
-    const weightedCasts = eligibleCasts.map(cast => ({
-      cast,
-      weight: cast.is_new ? 1.2 : 1,
-    }));
+    // Select 3 unique casts with weighted random
+    const selectedCasts = [];
+    const availableCasts = [...eligibleCasts];
+    
+    for (let i = 0; i < Math.min(3, availableCasts.length); i++) {
+      const weightedCasts = availableCasts.map(cast => ({
+        cast,
+        weight: cast.is_new ? 1.2 : 1,
+      }));
 
-    const totalWeight = weightedCasts.reduce((sum, item) => sum + item.weight, 0);
-    let random = Math.random() * totalWeight;
+      const totalWeight = weightedCasts.reduce((sum, item) => sum + item.weight, 0);
+      let random = Math.random() * totalWeight;
 
-    let selectedCast = weightedCasts[0].cast;
-    for (const item of weightedCasts) {
-      random -= item.weight;
-      if (random <= 0) {
-        selectedCast = item.cast;
-        break;
+      let selectedCast = weightedCasts[0].cast;
+      for (const item of weightedCasts) {
+        random -= item.weight;
+        if (random <= 0) {
+          selectedCast = item.cast;
+          break;
+        }
       }
+
+      selectedCasts.push(selectedCast);
+      // Remove selected cast from available pool
+      const index = availableCasts.findIndex(c => c.id === selectedCast.id);
+      availableCasts.splice(index, 1);
     }
 
     // Save draw timestamp
@@ -124,7 +155,7 @@ export default function PandaGacha() {
 
     setGachaResult({
       success: true,
-      cast: selectedCast,
+      casts: selectedCasts,
       course,
       area,
       isRescue: rescueUsed,

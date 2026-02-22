@@ -328,6 +328,8 @@ export default function PaymentsManagement() {
               <tr>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">顧客情報</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">金額</th>
+                <th className="px-6 py-3 text-left text-gray-700 font-semibold">店舗売上</th>
+                <th className="px-6 py-3 text-left text-gray-700 font-semibold">キャスト売上</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">ステータス</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">支払い方法</th>
                 <th className="px-6 py-3 text-left text-gray-700 font-semibold">支払日</th>
@@ -337,6 +339,15 @@ export default function PaymentsManagement() {
             <tbody className="divide-y divide-gray-100">
               {filteredPayments.map((payment) => {
                 const booking = bookings.find((b) => b.id === payment.booking_id);
+                const plan = plans.find((p) => p.id === booking?.plan_id);
+                
+                // 店舗売上とキャスト売上を計算
+                let shopRevenue = plan?.shop_share || 0;
+                let castRevenue = plan?.cast_share || 0;
+                
+                // 追加料金はキャスト売上に追加
+                castRevenue += (booking?.nomination_fee || 0) + (booking?.extension_fee || 0) + (booking?.transportation_fee || 0);
+                
                 return (
                   <motion.tr
                     key={payment.id}
@@ -357,6 +368,12 @@ export default function PaymentsManagement() {
                           払戻: ¥{payment.refund_amount.toLocaleString()}
                         </p>
                       )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="text-purple-600 font-semibold">¥{shopRevenue.toLocaleString()}</p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="text-pink-600 font-semibold">¥{castRevenue.toLocaleString()}</p>
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusColors[payment.status]}`}>

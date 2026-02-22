@@ -67,8 +67,8 @@ export default function GachaResult({ result, onRescue, isLoading, onDraw }) {
     );
   }
 
-  // Success - Show the cast
-  const { cast, course, area } = result;
+  // Success - Show the casts
+  const { casts, course, area } = result;
   const courseLabel = { '60': '60分', '90': '90分', '120': '120分' }[course];
 
   return (
@@ -90,73 +90,59 @@ export default function GachaResult({ result, onRescue, isLoading, onDraw }) {
         <p className="text-gray-600 text-sm">心がほどける、やさしいご縁をご紹介💚</p>
       </motion.div>
 
-      {/* Cast Card */}
-      <motion.div
-        className="bg-white rounded-3xl overflow-hidden shadow-2xl mb-8"
-        initial={{ scale: 0.9 }}
-        animate={{ scale: 1 }}
-        transition={{ delay: 0.2 }}
-      >
-        {/* Photo */}
-        <div className="relative h-80 bg-gradient-to-br from-pink-200 to-pink-300">
-          {cast.photo_url ? (
-            <img src={cast.photo_url} alt={cast.name} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-8xl">🐼</div>
-          )}
-          <div className="absolute top-4 right-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-full text-xs font-semibold">
-            🎲 ガチャより
-          </div>
-        </div>
-
-        {/* Info */}
-        <div className="p-8">
-          <div className="mb-6">
-            <h3 className="text-4xl font-bold text-gray-900 mb-2">
-              {cast.name}
-              {cast.nickname && <span className="text-2xl text-pink-600 font-normal">（{cast.nickname}）</span>}
-            </h3>
-            <p className="text-sm text-gray-600">
-              {cast.personality && `✦ ${cast.personality}`}
-            </p>
-          </div>
-
-          {/* Today's Message */}
-          {cast.mood_message && (
-            <div className="bg-gradient-to-br from-pink-50 to-white rounded-2xl p-4 border border-pink-200 mb-6">
-              <p className="text-sm text-gray-600 mb-2">今日のひとこと</p>
-              <p className="text-lg font-semibold text-gray-800 italic">"{cast.mood_message}"</p>
-            </div>
-          )}
-
-          {/* Availability */}
-          <div className="flex items-center gap-4 mb-8 pb-6 border-b border-gray-200">
-            <div className="flex-1">
-              <p className="text-xs text-gray-600 mb-1">ステータス</p>
-              <div className="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">
-                ✓ 出勤中
+      {/* Cast Cards - Show all selected casts */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        {casts.map((c, index) => (
+          <motion.div
+            key={c.id}
+            className="bg-white rounded-2xl overflow-hidden shadow-lg"
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.2 + index * 0.1 }}
+          >
+            {/* Photo */}
+            <div className="relative h-64 bg-gradient-to-br from-pink-200 to-pink-300">
+              {(c.gallery_photos?.[0]?.url || c.photo_url) ? (
+                <img src={c.gallery_photos?.[0]?.url || c.photo_url} alt={c.name} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-6xl">🐼</div>
+              )}
+              <div className="absolute top-3 right-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                🎲 ガチャより
               </div>
             </div>
-            <div>
-              <p className="text-xs text-gray-600 mb-1">3時間以内</p>
-              <p className="font-bold text-gray-900">OK</p>
+
+            {/* Info */}
+            <div className="p-4">
+              <h3 className="text-xl font-bold text-gray-900 mb-1">
+                {c.name}
+              </h3>
+              {c.nickname && (
+                <p className="text-sm text-pink-600 mb-2">（{c.nickname}）</p>
+              )}
+              {c.personality && (
+                <p className="text-xs text-gray-600 mb-3">✦ {c.personality}</p>
+              )}
+              
+              {/* Status */}
+              <div className="mb-3">
+                <div className="inline-block bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-semibold">
+                  ✓ 出勤中
+                </div>
+              </div>
+
+              {/* CTA */}
+              <Link
+                to={`${createPageUrl('Booking')}?cast=${c.id}&gachaMode=true&course=${course}`}
+                className="block w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-2 rounded-lg font-semibold text-sm hover:shadow-lg transition-all text-center"
+              >
+                <Heart className="w-4 h-4 inline mr-1" />
+                会いにいく
+              </Link>
             </div>
-          </div>
-
-          {/* CTA */}
-          <Link
-            to={`${createPageUrl('Booking')}?cast=${cast.id}&gachaMode=true&course=${course}`}
-            className="block w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-4 rounded-2xl font-bold text-lg hover:shadow-lg transition-all flex items-center justify-center gap-2 mb-3"
-          >
-            <Heart className="w-5 h-5" />
-            {cast.name}に会いにいく
-          </Link>
-
-          <p className="text-xs text-center text-gray-600">
-            ※指名料はこのガチャから無料です
-          </p>
-        </div>
-      </motion.div>
+          </motion.div>
+        ))}
+      </div>
 
       {/* Alternative Actions */}
       <motion.div 

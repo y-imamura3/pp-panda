@@ -46,8 +46,17 @@ export default function CastRegistration() {
       const pendingEmail = localStorage.getItem('pendingCastEmail');
       if (pendingEmail) {
         setEmail(pendingEmail);
-        setStep(2);
         localStorage.removeItem('pendingCastEmail');
+        
+        // assignCastRole関数を呼び出してステータスを更新
+        base44.functions.invoke('assignCastRole', { email: pendingEmail })
+          .then(() => {
+            setStep(2);
+          })
+          .catch(error => {
+            console.error('Failed to assign cast role:', error);
+            setStep(2); // エラーでも登録完了画面を表示
+          });
       }
     }
   }, []);

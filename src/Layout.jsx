@@ -48,16 +48,12 @@ export default function Layout({ children, currentPageName }) {
         if (u?.role === 'admin') {
           setUserRole('admin');
           setDashboardUrl('/AdminDashboard');
+        } else if (u?.is_cast) {
+          setUserRole('cast');
+          setDashboardUrl('/CastDashboard');
         } else {
-          // Check if user is a cast
-          const casts = await base44.entities.Cast.filter({ created_by: u.email });
-          if (casts.length > 0) {
-            setUserRole('cast');
-            setDashboardUrl('/CastDashboard');
-          } else {
-            setUserRole('user');
-            setDashboardUrl('/UserProfile');
-          }
+          setUserRole('user');
+          setDashboardUrl('/UserProfile');
         }
       })
       .catch(() => {});
@@ -82,7 +78,7 @@ export default function Layout({ children, currentPageName }) {
 
   const userNavItems = currentUser ? [
     ...navItems,
-    { label: 'マイページ', page: 'UserProfile' }
+    ...(userRole !== 'cast' ? [{ label: 'マイページ', page: 'UserProfile' }] : [])
   ] : navItems;
 
   const showHeader = currentPageName !== 'CastDashboard';
@@ -114,7 +110,7 @@ export default function Layout({ children, currentPageName }) {
 
             {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center gap-8 flex-1 justify-center">
-              {userNavItems.filter(item => item.label !== 'キャスト登録').map((item) =>
+              {userNavItems.map((item) =>
                 item.page ? (
                   <Link
                     key={item.label}

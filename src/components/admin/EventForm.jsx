@@ -116,34 +116,6 @@ export default function EventForm({ event, casts, onClose }) {
           </div>
 
           <div>
-            <Label>時間（分）</Label>
-            <Input
-              type="number"
-              value={formData.duration_minutes}
-              onChange={(e) => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) })}
-            />
-          </div>
-
-          <div>
-            <Label>最大参加者数</Label>
-            <Input
-              type="number"
-              value={formData.max_participants || ''}
-              onChange={(e) => setFormData({ ...formData, max_participants: e.target.value ? parseInt(e.target.value) : null })}
-              placeholder="無制限の場合は空欄"
-            />
-          </div>
-
-          <div>
-            <Label>必要ポイント</Label>
-            <Input
-              type="number"
-              value={formData.points_required}
-              onChange={(e) => setFormData({ ...formData, points_required: parseInt(e.target.value) })}
-            />
-          </div>
-
-          <div>
             <Label>ステータス</Label>
             <Select
               value={formData.status}

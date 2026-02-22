@@ -55,6 +55,7 @@ import CastAnalytics from './pages/CastAnalytics';
 import CastDashboard from './pages/CastDashboard';
 import CastProfile from './pages/CastProfile';
 import CastProfileEdit from './pages/CastProfileEdit';
+import CastRegistration from './pages/CastRegistration';
 import Diary from './pages/Diary';
 import Events from './pages/Events';
 import GiftCenter from './pages/GiftCenter';
@@ -67,7 +68,6 @@ import PandaGacha from './pages/PandaGacha';
 import Philosophy from './pages/Philosophy';
 import Recruit from './pages/Recruit';
 import UserProfile from './pages/UserProfile';
-import CastRegistration from './pages/CastRegistration';
 import __Layout from './Layout.jsx';
 
 
@@ -80,6 +80,7 @@ export const PAGES = {
     "CastDashboard": CastDashboard,
     "CastProfile": CastProfile,
     "CastProfileEdit": CastProfileEdit,
+    "CastRegistration": CastRegistration,
     "Diary": Diary,
     "Events": Events,
     "GiftCenter": GiftCenter,
@@ -92,7 +93,6 @@ export const PAGES = {
     "Philosophy": Philosophy,
     "Recruit": Recruit,
     "UserProfile": UserProfile,
-    "CastRegistration": CastRegistration,
 }
 
 export const pagesConfig = {

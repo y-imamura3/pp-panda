@@ -60,9 +60,14 @@ export default function CastDashboard() {
   });
 
   const { data: cast, isLoading } = useQuery({
-    queryKey: ['castProfile', currentUser?.email],
+    queryKey: ['castProfile', currentUser?.id],
     queryFn: async () => {
-      if (!currentUser?.email) return null;
+      if (!currentUser?.id) return null;
+      
+      // Check if user has cast flag or is admin
+      if (!currentUser.is_cast && currentUser.role !== 'admin') {
+        return null;
+      }
       
       // Admin can access any cast, regular users only their own
       if (currentUser.role === 'admin') {
@@ -70,10 +75,14 @@ export default function CastDashboard() {
         return casts[0]; // Admin gets first cast for now
       }
       
-      const casts = await base44.entities.Cast.list();
-      return casts.find(c => c.created_by === currentUser.email);
+      // キャストユーザーの場合、user_idで検索
+      const userCasts = await base44.entities.Cast.filter({ user_id: currentUser.id });
+      if (userCasts.length > 0) {
+        return userCasts[0];
+      }
+      return null;
     },
-    enabled: !!currentUser?.email,
+    enabled: !!currentUser?.id,
   });
 
   const handleLogout = async () => {
@@ -105,6 +114,7 @@ export default function CastDashboard() {
   }
 
   if (!cast && !isLoading) {
+    const isNotCast = !currentUser?.is_cast && currentUser?.role !== 'admin';
     return (
       <div className="min-h-screen bg-gradient-to-b from-red-50 to-white flex items-center justify-center p-4">
         <motion.div
@@ -118,7 +128,9 @@ export default function CastDashboard() {
             </div>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">アクセス権限がありません</h2>
             <p className="text-gray-600 mb-6">
-              キャストダッシュボードにアクセスするにはキャスト登録が必要です
+              {isNotCast 
+                ? 'キャストダッシュボードにアクセスするにはキャスト権限が必要です' 
+                : 'キャストプロフィールを作成してください'}
             </p>
             <Link
               to={createPageUrl('Home')}
